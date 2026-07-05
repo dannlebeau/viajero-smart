@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Viajero Smart — Encuentra tu alojamiento ideal</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="assets/css/style.css" />
+</head>
+<body>
+
+<!-- Toggle sidebar -->
+<button class="toggle-sidebar" id="toggleBtn" title="Filtros y resultados">☰</button>
+
+<!-- Sidebar izquierdo -->
+<div class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+        <div>
+            <span class="sidebar-label">Buscador</span>
+            <h2>Viajero Smart</h2>
+        </div>
+        <button class="close-btn" id="closeBtn">✕</button>
+    </div>
+
+    <!-- Filtros -->
+    <div class="section">
+        <div class="section-title">Filtros</div>
+
+        <div class="field-group">
+            <label>Precio máximo por noche</label>
+            <div class="range-row">
+                <input type="range" id="maxPrecio" min="5000" max="60000" step="1000" value="60000">
+                <span class="range-value" id="maxPrecioVal">$60.000</span>
+            </div>
+        </div>
+
+        <div class="field-group">
+            <label class="checkbox-label">
+                <input type="checkbox" id="soloDesayuno">
+                Solo con desayuno incluido
+            </label>
+        </div>
+
+        <div class="field-group">
+            <label>Tipo de alojamiento</label>
+            <select id="tipoFilter">
+                <option value="">Todos</option>
+                <option value="Hostel">Hostel</option>
+                <option value="Hostal">Hostal</option>
+                <option value="Hotel">Hotel</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- Pesos multicriterio -->
+    <div class="section">
+        <div class="section-title">
+            Importancia de criterios
+            <button class="info-toggle" id="infoToggle" title="¿Cómo funciona?">¿Cómo?</button>
+        </div>
+
+        <!-- Panel explicativo colapsable -->
+        <div class="info-panel" id="infoPanel">
+            <p class="info-intro">
+                Cada alojamiento recibe un <strong>puntaje de 0 a 100</strong> calculado con
+                6 variables. Tú decides cuánto pesa cada una moviendo los sliders.
+            </p>
+            <div class="info-scale">
+                <span class="info-scale-item" style="color:#27ae60">● 75–100 Excelente</span>
+                <span class="info-scale-item" style="color:#f39c12">● 55–74 Bueno</span>
+                <span class="info-scale-item" style="color:#e74c3c">● 0–54 Regular</span>
+            </div>
+            <table class="info-table">
+                <thead>
+                    <tr><th>Variable</th><th>Cómo se calcula</th></tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><span class="it-icon">💰</span> Precio</td>
+                        <td>El más barato del conjunto obtiene 100. El más caro, 0. Los demás se normalizan entre ambos extremos.</td>
+                    </tr>
+                    <tr>
+                        <td><span class="it-icon">🍳</span> Desayuno</td>
+                        <td>Incluye desayuno → 100 pts. No incluye → 0 pts.</td>
+                    </tr>
+                    <tr>
+                        <td><span class="it-icon">👕</span> Lavandería</td>
+                        <td>Distancia a la más cercana. A 0 m = 100 pts; a 2,4 km o más = 0 pts.</td>
+                    </tr>
+                    <tr>
+                        <td><span class="it-icon">🛒</span> Supermercado</td>
+                        <td>Mismo criterio: distancia al supermercado más cercano en un radio de 30 min caminando.</td>
+                    </tr>
+                    <tr>
+                        <td><span class="it-icon">🚌</span> Terminal / Estación</td>
+                        <td>Distancia al terminal de buses, estación de tren o metro más cercano.</td>
+                    </tr>
+                    <tr>
+                        <td><span class="it-icon">🚔</span> Seguridad</td>
+                        <td>Distancia al cuartel de Carabineros o comisaría más cercana.</td>
+                    </tr>
+                </tbody>
+            </table>
+            <p class="info-footer">
+                Los servicios se obtienen en tiempo real desde
+                <strong>OpenStreetMap</strong>. Slider en <strong>0</strong> = esa variable no cuenta.
+                Slider en <strong>10</strong> = máxima influencia en el ranking.
+            </p>
+        </div>
+
+        <div class="weight-row">
+            <div class="weight-icon">💰</div>
+            <div class="weight-body">
+                <div class="weight-label">Precio</div>
+                <input type="range" class="weight-slider" id="w_precio" min="0" max="10" value="4">
+            </div>
+            <span class="weight-val" id="wv_precio">4</span>
+        </div>
+
+        <div class="weight-row">
+            <div class="weight-icon">🍳</div>
+            <div class="weight-body">
+                <div class="weight-label">Desayuno</div>
+                <input type="range" class="weight-slider" id="w_desayuno" min="0" max="10" value="3">
+            </div>
+            <span class="weight-val" id="wv_desayuno">3</span>
+        </div>
+
+        <div class="weight-row">
+            <div class="weight-icon">👕</div>
+            <div class="weight-body">
+                <div class="weight-label">Lavandería cercana</div>
+                <input type="range" class="weight-slider" id="w_lavanderia" min="0" max="10" value="2">
+            </div>
+            <span class="weight-val" id="wv_lavanderia">2</span>
+        </div>
+
+        <div class="weight-row">
+            <div class="weight-icon">🛒</div>
+            <div class="weight-body">
+                <div class="weight-label">Supermercado cercano</div>
+                <input type="range" class="weight-slider" id="w_super" min="0" max="10" value="3">
+            </div>
+            <span class="weight-val" id="wv_super">3</span>
+        </div>
+
+        <div class="weight-row">
+            <div class="weight-icon">🚌</div>
+            <div class="weight-body">
+                <div class="weight-label">Terminal / Estación</div>
+                <input type="range" class="weight-slider" id="w_transporte" min="0" max="10" value="3">
+            </div>
+            <span class="weight-val" id="wv_transporte">3</span>
+        </div>
+
+        <div class="weight-row">
+            <div class="weight-icon">🚔</div>
+            <div class="weight-body">
+                <div class="weight-label">Seguridad (cuartel cercano)</div>
+                <input type="range" class="weight-slider" id="w_seguridad" min="0" max="10" value="2">
+            </div>
+            <span class="weight-val" id="wv_seguridad">2</span>
+        </div>
+    </div>
+
+    <!-- Estado de POIs -->
+    <div class="poi-status" id="poiStatus">
+        <span class="poi-dot loading"></span>
+        <span id="poiStatusText">Cargando servicios cercanos...</span>
+    </div>
+
+    <!-- Resultados -->
+    <div class="section results-section">
+        <div class="section-title">Resultados <span class="results-count" id="resultsCount"></span></div>
+        <div id="resultsList"></div>
+    </div>
+</div>
+
+<!-- Mapa -->
+<div id="map"></div>
+
+<!-- Panel radios caminata -->
+<div class="walk-legend" id="walkLegend">
+    <div class="walk-legend-title">Radio caminata</div>
+    <div class="walk-legend-item"><span class="wl-dot" style="background:#27ae60"></span> 5 min · 400 m</div>
+    <div class="walk-legend-item"><span class="wl-dot" style="background:#3498db"></span> 10 min · 800 m</div>
+    <div class="walk-legend-item"><span class="wl-dot" style="background:#f39c12"></span> 15 min · 1,2 km</div>
+    <div class="walk-legend-item"><span class="wl-dot" style="background:#e74c3c"></span> 20 min · 1,6 km</div>
+    <div class="walk-legend-item"><span class="wl-dot" style="background:#8e44ad"></span> 30 min · 2,4 km</div>
+</div>
+
+<!-- Leyenda POIs -->
+<div class="poi-legend" id="poiLegend">
+    <div class="walk-legend-title">Servicios en mapa</div>
+    <div class="walk-legend-item"><span>🛒</span> Supermercado</div>
+    <div class="walk-legend-item"><span>👕</span> Lavandería</div>
+    <div class="walk-legend-item"><span>🚌</span> Terminal de buses</div>
+    <div class="walk-legend-item"><span>🚉</span> Estación de tren/metro</div>
+    <div class="walk-legend-item"><span>🚔</span> Cuartel policial</div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="assets/js/app.js"></script>
+</body>
+</html>
