@@ -13,22 +13,27 @@ const OVERPASS_URL = 'https://overpass-api.de/api/interpreter';
 const osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     attribution: '© <a href="https://openstreetmap.org">OpenStreetMap</a>', maxZoom: 19
 });
-const cartoLight = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-    attribution: '© CartoDB', maxZoom: 19
-});
+// CARTO ahora exige API key (cada tesela dice "API KEY REQUIRED"); los mapas
+// base Canvas de Esri no. Cada uno es base + rótulos; Esri sirve hasta el zoom 16.
+const ESRI_CANVAS = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas';
+const mapaEsri = (estilo) => L.layerGroup([
+    L.tileLayer(`${ESRI_CANVAS}/World_${estilo}_Base/MapServer/tile/{z}/{y}/{x}`,
+        { attribution: '© Esri, HERE, Garmin, © OpenStreetMap', maxZoom: 19, maxNativeZoom: 16 }),
+    L.tileLayer(`${ESRI_CANVAS}/World_${estilo}_Reference/MapServer/tile/{z}/{y}/{x}`,
+        { maxZoom: 19, maxNativeZoom: 16 })
+]);
+const mapaClaro = mapaEsri('Light_Gray');
 const satellite = L.tileLayer(
     'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
     attribution: '© Esri', maxZoom: 19
 });
-const cartoDark = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-    attribution: '© CartoDB', maxZoom: 19
-});
+const mapaOscuro = mapaEsri('Dark_Gray');
 
 const baseLayers = {
     '🗺 OpenStreetMap': osmLayer,
-    '☀️ Mapa claro':    cartoLight,
+    '☀️ Mapa claro':    mapaClaro,
     '🛰 Satélite':       satellite,
-    '🌙 Mapa oscuro':    cartoDark
+    '🌙 Mapa oscuro':    mapaOscuro
 };
 
 // ── Estado ────────────────────────────────────────────────────────────────────
